@@ -54,7 +54,7 @@ function montarPrompt() {
   return (
     `Transform the person from the reference photo into a ${pick(ESTILOS)}. ` +
     'Keep the person clearly recognizable: preserve their exact age, gender, face shape, face features, eyes, skin tone, hairstyle, hair color and joyful smile. A woman must stay a woman, a man a man, a girl a girl, a boy a boy, and adults must look like adults. ' +
-    'Both eyes must be fully visible, with no glasses covering them unless the person wears prescription glasses in the photo. ' +
+    'Both eyes must be fully visible. ' +
     `Show them ${pick(POSES)}, ${pick(FIGURINOS)}. ` +
     `Background setting: ${pick(CENARIOS)}. ` +
     'Kid-friendly, joyful, high quality framing (head and upper body nicely centered). ' +
