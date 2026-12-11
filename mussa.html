@@ -160,6 +160,8 @@ input[aria-invalid="true"]{border-color:var(--vermelho) !important;outline:3px s
       <label class="cta cta--ia" id="btnGaleria" for="inGaleria" role="button" tabindex="0">Escolher da galeria 🖼️</label>
     </div>
 
+    <p class="usos-info" id="contadorIA" role="status"></p>
+
     <div class="espera" id="boxEspera" aria-live="polite">
       <img src="img/mussa-mic.svg" alt="">
       <p id="msgEspera">Colocando o pano na cabeça e o bonézinho pra trás...</p>
@@ -253,6 +255,12 @@ input[aria-invalid="true"]{border-color:var(--vermelho) !important;outline:3px s
   function usosIA() {
     try { return Number(localStorage.getItem(CHAVE_USOS)) || 0; } catch (e) { return 0; }
   }
+  function mostraContador() {
+    var n = usosIA(), resta = Math.max(0, LIMITE_IA - n);
+    document.getElementById('contadorIA').textContent = '🎨 Você já criou ' + n + ' de ' + LIMITE_IA + ' desenhos hoje · ' +
+      (resta ? (resta === 1 ? 'ainda pode criar 1!' : 'ainda pode criar ' + resta + '!') : 'volte amanhã para criar mais!');
+  }
+  mostraContador();
 
   function exigeNome(e) {
     if (usosIA() >= LIMITE_IA) {
@@ -488,6 +496,7 @@ input[aria-invalid="true"]{border-color:var(--vermelho) !important;outline:3px s
       .then(function (blobFinal) {
         blobFinalAtual = blobFinal;
         try { localStorage.setItem(CHAVE_USOS, String(usosIA() + 1)); } catch (e1) {}
+        mostraContador();
         try { localStorage.setItem('festa-lucas-carimbo-ia', '1'); } catch (e2) {}
         var url = URL.createObjectURL(blobFinal);
         imgResultado.src = url;
