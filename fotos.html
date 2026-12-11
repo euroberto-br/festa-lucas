@@ -473,7 +473,8 @@ input[aria-invalid="true"]{border-color:var(--vermelho) !important;outline:3px s
 
   function listaCombinada(remotas) {
     var agora = Date.now();
-    locais = locais.filter(function (l) { return l.expira > agora; });
+    // já listada pelo Cloudinary: a partir daqui só ele decide, e excluir lá some daqui
+    locais = locais.filter(function (l) { return l.expira > agora && !remotas.some(function (r) { return r.public_id === l.public_id; }); });
     var mapa = {};
     var saida = [];
     locais.concat(remotas).forEach(function (f) {
@@ -560,7 +561,7 @@ input[aria-invalid="true"]{border-color:var(--vermelho) !important;outline:3px s
   btnAtualiza.addEventListener('click', function () { carregar(); mostraToast('Mural atualizado! 📸', 1800); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) carregar(); });
   carregar();
-  setInterval(carregar, 45000);
+  setInterval(carregar, 20000);
 })();
 </script>
 <script src="js/palco-bg.js"></script>

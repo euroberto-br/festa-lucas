@@ -137,6 +137,7 @@ input[aria-invalid="true"]{border-color:var(--vermelho) !important;outline:3px s
   <p style="font-family:var(--display);font-weight:800;color:var(--vermelho-escuro);letter-spacing:.08em">ESTÚDIO IA · LUCAS NERY 7 ANOS</p>
   <h1>🎨 Vire do Mussaverso!</h1>
   <p>Tire uma selfie e a IA transforma você em um personagem cartoon do Mussa Style — pronto pra baixar e entrar no mural!</p>
+  <p><strong>Pra ficar igualzinho a você:</strong> rosto de frente, bem pertinho e com boa luz, sem óculos escuros. 😎</p>
 </section>
 
 <main class="wrap">
@@ -276,8 +277,11 @@ input[aria-invalid="true"]{border-color:var(--vermelho) !important;outline:3px s
       function processarFonte(src, wOrig, hOrig, cleanup) {
         try {
           var max = 511; // o Cloudflare exige foto de entrada menor que 512x512
-          var w = wOrig, h = hOrig;
+          var w = wOrig, h = hOrig, corteY = 0;
           if (!w || !h) { if (cleanup) cleanup(); return reject(new Error('imagem')); }
+          // foto em pé vira quadrado na altura do rosto: sobra mais resolução para a IA copiar o rosto
+          if (h > w) { corteY = Math.round((h - w) * 0.35); h = w; }
+          var ladoW = w, ladoH = h;
           if (w > max || h > max) {
             var r = Math.min(max / w, max / h);
             w = Math.max(1, Math.round(w * r));
@@ -285,7 +289,7 @@ input[aria-invalid="true"]{border-color:var(--vermelho) !important;outline:3px s
           }
           var c = document.createElement('canvas');
           c.width = w; c.height = h;
-          c.getContext('2d').drawImage(src, 0, 0, w, h);
+          c.getContext('2d').drawImage(src, 0, corteY, ladoW, ladoH, 0, 0, w, h);
           if (cleanup) cleanup();
           var dataUrl = c.toDataURL('image/jpeg', 0.92);
           c.width = 0; c.height = 0; // libera memória no iOS Safari
@@ -537,6 +541,8 @@ input[aria-invalid="true"]{border-color:var(--vermelho) !important;outline:3px s
         });
         var vistos = {};
         var lista = [];
+        // já listada pelo Cloudinary: a partir daqui só ele decide, e excluir lá some daqui
+        locaisIA = locaisIA.filter(function (l) { return !remotas.some(function (r) { return r.public_id === l.public_id; }); });
         locaisIA.concat(remotas).forEach(function (it) {
           if (!vistos[it.public_id]) { vistos[it.public_id] = true; lista.push(it); }
         });
@@ -562,7 +568,7 @@ input[aria-invalid="true"]{border-color:var(--vermelho) !important;outline:3px s
       });
   }
   carregarMural();
-  setInterval(carregarMural, 45000);
+  setInterval(carregarMural, 20000);
 })();
 </script>
 <script src="js/palco-bg.js"></script>

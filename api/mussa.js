@@ -12,11 +12,6 @@
 
 const MAX_FILA = 25;
 
-const ESTILOS = [
-  'the lovable hero of a modern 3D animated family movie, with smooth stylized skin, chunky sculpted hair and big glossy expressive eyes',
-  'a charming 3D cartoon character with rounded shapes, smooth soft-touch materials, sculpted hair and big sparkling eyes'
-];
-
 // Personagens dos desenhos em img/*.svg, que aparecem como amigos do convidado
 const MASCOTES = [
   'Mussa, a funny cartoon man with a thick black beard, red cap turned sideways over a white headband, yellow-framed dark sunglasses and a red t-shirt',
@@ -26,20 +21,12 @@ const MASCOTES = [
   'a friendly cartoon clown with a white face, round red nose, small black-and-yellow top hat, green and blue hair puffs and a purple suit'
 ];
 
-const POSES = [
-  'holding a shiny golden microphone close to the chin, caught mid-rap',
-  'wearing big headphones around the neck with one hand on a glowing DJ turntable in the foreground',
-  'giving a big thumbs up toward the camera, the hand large in the foreground',
-  'proudly lifting a shiny golden trophy beside the face',
-  'holding a single chunky retro boombox in front of the chest',
-  'pointing happily straight at the camera, the hand large in the foreground'
-];
-
 const FIGURINOS = [
-  'a red baseball cap worn backwards with the strap opening showing at the front, over a black bandana, sunglasses resting up on the cap, and a red hoodie',
-  'a black-and-gold baseball cap worn backwards over a red bandana, sunglasses resting up on the cap, and a red-and-black bomber jacket',
-  'a red baseball cap worn backwards with the strap opening showing at the front, over a blue bandana, neon-rimmed sunglasses resting up on the cap, and a red-and-yellow jersey',
-  'a red-and-gold baseball cap worn backwards with the strap opening showing at the front, over a yellow bandana, sunglasses resting up on the cap, and a red-and-white varsity jacket'
+  'a plain red hoodie with a gold chain',
+  'a red-and-black bomber jacket over a black t-shirt, with a gold chain',
+  'a red-and-white varsity jacket over a white t-shirt',
+  'a plain yellow hoodie with big red headphones resting around the neck',
+  'a black hoodie with gold details and golden headphones resting around the neck'
 ];
 
 const CENARIOS = [
@@ -55,18 +42,19 @@ function pick(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
+// Edita a foto em vez de recriar a pessoa: pose, cabelo e expressão ficam como na foto,
+// porque trocar isso (boné, nova pose) é o que fazia o desenho deixar de parecer o convidado.
 function montarPrompt() {
   return (
-    `Turn the person in the reference photo into ${pick(ESTILOS)}. Fully three-dimensional CGI cartoon with simplified, rounded, playful features, clearly animated and not photorealistic. ` +
-    'Like a caricature by a master animator, it must be instantly recognizable as this exact person: same gender, same age, same face shape, eyes, eyebrows, nose, smile, skin tone, hair color, hair length and hairstyle, with the hair clearly visible under the cap. ' +
-    'If the person is a woman or girl, she must look clearly female: feminine face, soft jawline, long eyelashes and her own hairstyle. If the person is a man or boy, he must look clearly male. ' +
-    'Adults keep adult faces and proportions; children keep child faces and proportions. ' +
-    `Close-up portrait from the chest up, the face large, in sharp focus and looking at the camera, both eyes fully visible, ${pick(POSES)}. ` +
-    `Outfit: ${pick(FIGURINOS)}, all plain and unbranded. ` +
-    `Standing just behind one shoulder, smaller and clearly separate from the main person, is a 3D cartoon buddy: ${pick(MASCOTES)}. The buddy keeps its own face and outfit; the main person does not copy them. ` +
-    `Background, softly out of focus: ${pick(CENARIOS)}. ` +
-    'Cinematic three-point lighting with a warm key light and colorful rim light, global illumination, soft shadows, vibrant colors, joyful party mood. ' +
-    'The scene fills the whole image to every edge, with only clothing and minor details in the bottom fifth. No text or logos anywhere.'
+    'Turn this photo into a 3D animated movie version of the same photo, showing the same person. ' +
+    'Identity is the top priority: copy exactly from the photo the face shape, eye shape, eyebrows, nose, lips, smile, teeth, ears, facial hair, glasses if worn, freckles, age, gender, hairstyle, hairline and hair color, so that family and friends recognize the person immediately. ' +
+    'Keep the face and skin lit exactly as in the photo, with the same warm deep skin color; the colored lights stay only in the background. ' +
+    'Keep the same head angle, expression, pose and framing, true facial proportions and natural eye size. If there is more than one person, keep everyone. ' +
+    'Only the rendering changes: detailed, lifelike 3D animation with clean skin texture and hair with the same cut, texture and volume as in the photo. ' +
+    `Replace all the clothes with ${pick(FIGURINOS)}, without badges or logos; leave the hair uncovered as in the photo. ` +
+    `Replace the whole background with ${pick(CENARIOS)}, softly out of focus. ` +
+    `Far behind one shoulder, small, add exactly one 3D cartoon mascot: ${pick(MASCOTES)}. ` +
+    'No text anywhere.'
   );
 }
 

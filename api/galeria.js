@@ -65,7 +65,7 @@ module.exports = async function handler(req, res) {
             context: it.context || {}
           };
         });
-        res.setHeader('Cache-Control', 's-maxage=10, stale-while-revalidate=20');
+        res.setHeader('Cache-Control', 's-maxage=5');
         return res.status(200).json({ ok: true, origem: 'pasta', resources });
       }
     } catch (e) {}
@@ -73,7 +73,7 @@ module.exports = async function handler(req, res) {
 
   // 2. Fallback: listagem pública por tag (tenta underline e hífen e mescla sem duplicar)
   try {
-    const buster = Math.floor(Date.now() / 30000);
+    const buster = Math.floor(Date.now() / 10000);
     const resultados = await Promise.all(cfg.tags.map(function (t) {
       return fetch(`https://res.cloudinary.com/${CLOUD_NAME}/image/list/${t}.json?t=${buster}`, {
         signal: AbortSignal.timeout(8000)
@@ -90,7 +90,7 @@ module.exports = async function handler(req, res) {
         }
       });
     });
-    res.setHeader('Cache-Control', 's-maxage=15, stale-while-revalidate=30');
+    res.setHeader('Cache-Control', 's-maxage=5');
     return res.status(200).json({ ok: true, origem: 'tag', resources });
   } catch (e) {}
 
