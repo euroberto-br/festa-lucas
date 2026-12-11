@@ -280,7 +280,7 @@ input[aria-invalid="true"]{border-color:var(--vermelho) !important;outline:3px s
           var w = wOrig, h = hOrig, corteY = 0;
           if (!w || !h) { if (cleanup) cleanup(); return reject(new Error('imagem')); }
           // foto em pé vira quadrado na altura do rosto: sobra mais resolução para a IA copiar o rosto
-          if (h > w) { corteY = Math.round((h - w) * 0.35); h = w; }
+          if (h > w) { corteY = Math.round((h - w) * 0.2); h = w; }
           var ladoW = w, ladoH = h;
           if (w > max || h > max) {
             var r = Math.min(max / w, max / h);

@@ -14,7 +14,7 @@ const MAX_FILA = 25;
 
 // Personagens dos desenhos em img/*.svg, que aparecem como amigos do convidado
 const MASCOTES = [
-  'Mussa, a funny cartoon man with a thick black beard, red cap turned sideways over a white headband, yellow-framed dark sunglasses and a red t-shirt',
+  'Mussa, a funny cartoon man with a thick black beard, plain solid red baseball cap turned sideways, yellow-framed dark sunglasses and a red t-shirt',
   'Malucao, a cute brown puppy with long floppy ears, yellow-framed dark sunglasses and a red collar with a round gold medal',
   'Mussa Mina, a cool cartoon girl with long dark hair, big yellow-and-red headphones, pink-framed dark sunglasses and a pink t-shirt',
   'Baby Mussa, a tiny cartoon baby with a red cap turned sideways, a bright blue pacifier in the mouth and a yellow t-shirt',
@@ -42,19 +42,19 @@ function pick(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
-// Edita a foto em vez de recriar a pessoa: pose, cabelo e expressão ficam como na foto,
-// porque trocar isso (boné, nova pose) é o que fazia o desenho deixar de parecer o convidado.
-function montarPrompt() {
+// O modelo de desenho "esquece" pele e cabelo quando o estilo é forte, então a descrição
+// feita pela IA de visão (descreverPessoa) reforça por escrito quem está na foto.
+function montarPrompt(descricao) {
+  const pessoa = descricao ? `The main person is ${descricao} ` : '';
   return (
-    'Turn this photo into a 3D animated movie version of the same photo, showing the same person. ' +
-    'Identity is the top priority: copy exactly from the photo the face shape, eye shape, eyebrows, nose, lips, smile, teeth, ears, facial hair, glasses if worn, freckles, age, gender, hairstyle, hairline and hair color, so that family and friends recognize the person immediately. ' +
-    'Keep the face and skin lit exactly as in the photo, with the same warm deep skin color; the colored lights stay only in the background. ' +
-    'Keep the same head angle, expression, pose and framing, true facial proportions and natural eye size. If there is more than one person, keep everyone. ' +
-    'Only the rendering changes: detailed, lifelike 3D animation with clean skin texture and hair with the same cut, texture and volume as in the photo. ' +
-    `Replace all the clothes with ${pick(FIGURINOS)}, without badges or logos; leave the hair uncovered as in the photo. ` +
-    `Replace the whole background with ${pick(CENARIOS)}, softly out of focus. ` +
-    `Far behind one shoulder, small, add exactly one 3D cartoon mascot: ${pick(MASCOTES)}. ` +
-    'No text anywhere.'
+    'Turn this photo into a Pixar-style 3D cartoon version of the same photo. ' +
+    pessoa +
+    "Keep the person's identity exactly: identical skin color, face shape, eyes, eyebrows, nose, mouth, smile and visible teeth, ears, age, gender, facial hair, glasses if any, hairstyle and hair color (a bald head stays bald), same head angle, pose and expression, so that family and friends recognize them immediately. " +
+    'Only the rendering changes, to a polished Pixar-style 3D cartoon with smooth stylized skin and slightly larger expressive eyes. ' +
+    `Change the clothes to ${pick(FIGURINOS)}, with no badges, and the background to ${pick(CENARIOS)}. ` +
+    `In the background there is one small 3D cartoon mascot: ${pick(MASCOTES)}. ` +
+    (descricao ? `Remember, the main person is ${descricao} ` : '') +
+    'No text.'
   );
 }
 
@@ -223,6 +223,37 @@ async function consultarJobComfyUI(jobId, aparelho) {
 }
 
 /* ---------- PRINCIPAL: CLOUDFLARE WORKERS AI (FLUX.2 klein 4B) ---------- */
+const PEDIDO_DESCRICAO =
+  'You are briefing a cartoon artist. Look at the main person in this photo and describe only visible traits in one compact English sentence of at most 60 words, starting with "a": ' +
+  'child, teen, adult or elderly, boy, girl, man or woman, apparent age, precise skin tone (e.g. deep brown, medium brown, olive tan, light beige), hair color, length, texture and style (or bald), ' +
+  'eyebrows, face shape, nose, lips, facial hair or none, glasses or none, freckles, expression (say if smiling with teeth showing). No clothing, no background, no name.';
+
+async function descreverPessoa(imagemB64, mime) {
+  try {
+    const r = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/run/@cf/mistralai/mistral-small-3.1-24b-instruct`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: [{ role: 'user', content: [
+            { type: 'text', text: PEDIDO_DESCRICAO },
+            { type: 'image_url', image_url: { url: `data:${mime};base64,${imagemB64}` } }
+          ] }],
+          max_tokens: 160,
+          temperature: 0.1
+        }),
+        signal: AbortSignal.timeout(5000)
+      }
+    );
+    const j = await r.json();
+    const texto = r.ok && j.result && typeof j.result.response === 'string' ? j.result.response : '';
+    return texto.replace(/\s+/g, ' ').trim().slice(0, 500);
+  } catch (e) {
+    return ''; // sem descrição o desenho ainda sai, só menos fiel
+  }
+}
+
 async function gerarCloudflare(buffer, mime, prompt) {
   const fd = new FormData();
   fd.append('prompt', prompt);
@@ -236,7 +267,7 @@ async function gerarCloudflare(buffer, mime, prompt) {
       method: 'POST',
       headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` },
       body: fd,
-      signal: AbortSignal.timeout(18000)
+      signal: AbortSignal.timeout(16000)
     }
   );
   const j = await r.json().catch(function () { return {}; });
@@ -366,10 +397,11 @@ module.exports = async function handler(req, res) {
     if (temCF) {
       try {
         // O filtro do Cloudflare recusa desenhos inocentes às vezes; outro prompt sorteado costuma passar
+        const descricao = await descreverPessoa(imagem, mime);
         let cfRes;
         for (let i = 1; !cfRes; i++) {
           try {
-            cfRes = await gerarCloudflare(buffer, mime, montarPrompt());
+            cfRes = await gerarCloudflare(buffer, mime, montarPrompt(descricao));
           } catch (e) {
             if (e.message !== 'bloqueada' || i === 3) throw e;
           }
