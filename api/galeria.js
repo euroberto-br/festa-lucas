@@ -73,9 +73,10 @@ module.exports = async function handler(req, res) {
 
   // 2. Fallback: listagem pública por tag (tenta underline e hífen e mescla sem duplicar)
   try {
-    const buster = Math.floor(Date.now() / 10000);
+    // versão no caminho: o CDN do Cloudinary guarda a lista por 60s e ignora a query string
+    const buster = Math.floor(Date.now() / 5000);
     const resultados = await Promise.all(cfg.tags.map(function (t) {
-      return fetch(`https://res.cloudinary.com/${CLOUD_NAME}/image/list/${t}.json?t=${buster}`, {
+      return fetch(`https://res.cloudinary.com/${CLOUD_NAME}/image/list/v${buster}/${t}.json`, {
         signal: AbortSignal.timeout(8000)
       }).then(function (r) { return r.ok ? r.json() : { resources: [] }; })
         .catch(function () { return { resources: [] }; });
