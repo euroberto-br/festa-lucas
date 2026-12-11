@@ -49,12 +49,13 @@ function montarPrompt(descricao) {
   return (
     'Turn this photo into a Pixar-style 3D cartoon version of the same photo. ' +
     pessoa +
-    "Keep the person's identity exactly: identical skin color, face shape, eyes, eyebrows, nose, mouth, smile and visible teeth, ears, age, gender, facial hair, glasses if any, hairstyle and hair color (a bald head stays bald), same head angle, pose and expression, so that family and friends recognize them immediately. " +
-    'Only the rendering changes, to a polished Pixar-style 3D cartoon with smooth stylized skin and slightly larger expressive eyes. ' +
+    "Keep the person's identity exactly: identical skin color, face shape, eyes, eyebrows, nose, lips, ears, age, gender, hairstyle and hair color (a bald head stays bald), same head angle and pose, so that family and friends recognize them immediately. " +
+    'Always change the expression to a very happy face: a big joyful open smile showing the teeth, raised cheeks and bright cheerful eyes, even if the person is serious in the photo. ' +
+    'Otherwise only the rendering changes, to a polished Pixar-style 3D cartoon with smooth stylized skin and slightly larger expressive eyes. ' +
     `Change the clothes to ${pick(FIGURINOS)}, with no badges, and the background to ${pick(CENARIOS)}. ` +
     `In the background there is one small 3D cartoon mascot: ${pick(MASCOTES)}. ` +
     (descricao ? `Remember, the main person is ${descricao} ` : '') +
-    'No text.'
+    'The person is smiling happily. No text.'
   );
 }
 
@@ -226,7 +227,7 @@ async function consultarJobComfyUI(jobId, aparelho) {
 const PEDIDO_DESCRICAO =
   'You are briefing a cartoon artist. Look at the main person in this photo and describe only visible traits in one compact English sentence of at most 60 words, starting with "a": ' +
   'child, teen, adult or elderly, boy, girl, man or woman, apparent age, precise skin tone (e.g. deep brown, medium brown, olive tan, light beige), hair color, length, texture and style (or bald), ' +
-  'eyebrows, face shape, nose, lips, facial hair or none, glasses or none, freckles, expression (say if smiling with teeth showing). No clothing, no background, no name.';
+  'eyebrows, face shape, nose, lips, freckles. Mention glasses or a beard only if the person has them, never mention what is absent. No expression, no clothing, no background, no name.';
 
 async function descreverPessoa(imagemB64, mime) {
   try {
