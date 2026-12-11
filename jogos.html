@@ -374,16 +374,24 @@ input[aria-invalid="true"]{border-color:var(--vermelho) !important;outline:3px s
     if (!somLigado) return null;
     try {
       if (!ac) {
+        // iPhone (iOS 16.4+): toca mesmo com a chave lateral no silencioso
+        if (navigator.audioSession) navigator.audioSession.type = 'playback';
         ac = new (window.AudioContext || window.webkitAudioContext)();
         // Buffer de ruído branco para caixa (snare), hi-hat e propulsor jetpack
         noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.25, ac.sampleRate);
         var d = noiseBuf.getChannelData(0);
         for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       }
-      if (ac.state === 'suspended') ac.resume();
+      // iPhone: 'interrupted' aparece depois de ligação, bloqueio de tela ou troca de app
+      if (ac.state !== 'running') { var r = ac.resume(); if (r && r.catch) r.catch(function () {}); }
       return ac;
     } catch (e) { return null; }
   }
+
+  // iPhone: pointerdown (usado nos controles) não libera áudio no Safari; estes eventos liberam
+  ['touchend', 'click', 'keydown'].forEach(function (ev) {
+    document.addEventListener(ev, ensureAudio, true);
+  });
 
   function som(f1, f2, dur, tipo, vol) {
     var ctxA = ensureAudio(); if (!ctxA) return;
