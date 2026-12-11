@@ -13,37 +13,42 @@
 const MAX_FILA = 25;
 
 const ESTILOS = [
-  'bold 2D street-comic cartoon illustration with thick dark outlines and vibrant flat colors',
-  'vibrant 3D collectible vinyl-toy cartoon style (Pixar-like smooth lighting, playful proportions and glossy colors)',
-  'energetic Saturday-morning cartoon / pop-anime illustration with dynamic action lines and crisp shading',
-  'colorful urban graffiti sticker pop-art illustration with subtle comic halftone highlights',
-  'clean modern YouTuber mascot vector cartoon style with bold cel-shading and bright rim lighting'
+  'the lovable hero of a modern 3D animated family movie, with smooth stylized skin, chunky sculpted hair and big glossy expressive eyes',
+  'a charming 3D cartoon character with rounded shapes, smooth soft-touch materials, sculpted hair and big sparkling eyes'
+];
+
+// Personagens dos desenhos em img/*.svg, que aparecem como amigos do convidado
+const MASCOTES = [
+  'Mussa, a funny cartoon man with a thick black beard, red cap turned sideways over a white headband, yellow-framed dark sunglasses and a red t-shirt',
+  'Malucao, a cute brown puppy with long floppy ears, yellow-framed dark sunglasses and a red collar with a round gold medal',
+  'Mussa Mina, a cool cartoon girl with long dark hair, big yellow-and-red headphones, pink-framed dark sunglasses and a pink t-shirt',
+  'Baby Mussa, a tiny cartoon baby with a red cap turned sideways, a bright blue pacifier in the mouth and a yellow t-shirt',
+  'a friendly cartoon clown with a white face, round red nose, small black-and-yellow top hat, green and blue hair puffs and a purple suit'
 ];
 
 const POSES = [
-  'holding a shiny golden microphone mid-rap while making a cool playful hand gesture toward the camera',
-  'spinning a glowing vinyl record on a cartoon DJ turntable with big headphones around the neck',
-  'jumping joyfully in mid-air with a colorful street skateboard and floating golden stars around',
-  'striking a superstar YouTuber pose proudly holding a shiny golden play-button trophy',
-  'carrying a retro cartoon boombox on one shoulder with musical notes bursting out',
-  'pointing happily toward the camera in an energetic rap-battle winner pose with sparkles around'
+  'holding a shiny golden microphone close to the chin, caught mid-rap',
+  'wearing big headphones around the neck with one hand on a glowing DJ turntable in the foreground',
+  'giving a big thumbs up toward the camera, the hand large in the foreground',
+  'proudly lifting a shiny golden trophy beside the face',
+  'holding a single chunky retro boombox in front of the chest',
+  'pointing happily straight at the camera, the hand large in the foreground'
 ];
 
 const FIGURINOS = [
-  'wearing a red baseball cap backwards over a white headband, stylish sunglasses resting on the cap, and a red streetwear hoodie',
-  'wearing a black-and-gold baseball cap backwards over a red bandana, cool tinted sunglasses resting on the cap, and a red-and-black bomber jacket',
-  'wearing a red backwards cap over a white bandana, neon-rimmed sunglasses on the cap, and an oversized graphic streetwear jersey with golden headphones',
-  'wearing a red-and-gold backwards cap over a white headband, stylish dark shades resting on the cap, and a red-and-white varsity jacket',
-  'wearing a bright red backwards cap over a patterned white bandana, cool cartoon sunglasses resting on the cap, and a vibrant yellow-and-red street hoodie'
+  'a red baseball cap worn backwards with the strap opening showing at the front, over a black bandana, sunglasses resting up on the cap, and a red hoodie',
+  'a black-and-gold baseball cap worn backwards over a red bandana, sunglasses resting up on the cap, and a red-and-black bomber jacket',
+  'a red baseball cap worn backwards with the strap opening showing at the front, over a blue bandana, neon-rimmed sunglasses resting up on the cap, and a red-and-yellow jersey',
+  'a red-and-gold baseball cap worn backwards with the strap opening showing at the front, over a yellow bandana, sunglasses resting up on the cap, and a red-and-white varsity jacket'
 ];
 
 const CENARIOS = [
-  'on a vibrant concert rap-battle stage with colorful spotlights, giant speakers and floating musical notes',
-  'in front of a bright colorful street-art graffiti wall at golden sunset with stars and dynamic paint splashes',
-  'inside a colorful kids YouTuber streaming studio with glowing neon RGB lights, floating musical notes and trophies',
-  'in a fun stylized cartoon desert sunset scene with golden skies, palm silhouettes, boombox and floating musical notes',
-  'at an explosive festive birthday concert with red and gold balloons, flying confetti and disco beams',
-  'on an energetic neon night street basketball court with cyan and magenta lights and glowing equalizer bars in the sky'
+  'a vibrant concert rap-battle stage with colorful spotlights, giant speakers and floating musical notes',
+  'a bright wall painted with abstract colorful shapes at golden sunset, with stars and paint splashes',
+  'a colorful streaming studio with glowing neon RGB lights, floating musical notes and trophies',
+  'a stylized desert at sunset with golden skies, palm silhouettes and floating musical notes',
+  'a festive birthday concert with red and gold balloons, flying confetti and disco beams',
+  'a neon night street basketball court with cyan and magenta lights'
 ];
 
 function pick(arr) {
@@ -52,14 +57,16 @@ function pick(arr) {
 
 function montarPrompt() {
   return (
-    `Transform the person from the reference photo into a ${pick(ESTILOS)}. ` +
-    'Keep the person clearly recognizable: preserve their exact age, gender, face shape, face features, eyes, skin tone, hairstyle, hair color and joyful smile. A woman must stay a woman, a man a man, a girl a girl, a boy a boy, and adults must look like adults. ' +
-    'Both eyes must be fully visible. ' +
-    `Show them ${pick(POSES)}, ${pick(FIGURINOS)}. ` +
-    `Background setting: ${pick(CENARIOS)}. ` +
-    'Kid-friendly, joyful, high quality framing (head and upper body nicely centered). ' +
-    'The scene must fill the whole image to every edge, with no blank band or bar; keep only minor details in the bottom fifth. ' +
-    'Absolutely NO text, NO letters, NO numbers, NO words, NO logos and NO watermarks anywhere in the image.'
+    `Turn the person in the reference photo into ${pick(ESTILOS)}. Fully three-dimensional CGI cartoon with simplified, rounded, playful features, clearly animated and not photorealistic. ` +
+    'Like a caricature by a master animator, it must be instantly recognizable as this exact person: same gender, same age, same face shape, eyes, eyebrows, nose, smile, skin tone, hair color, hair length and hairstyle, with the hair clearly visible under the cap. ' +
+    'If the person is a woman or girl, she must look clearly female: feminine face, soft jawline, long eyelashes and her own hairstyle. If the person is a man or boy, he must look clearly male. ' +
+    'Adults keep adult faces and proportions; children keep child faces and proportions. ' +
+    `Close-up portrait from the chest up, the face large, in sharp focus and looking at the camera, both eyes fully visible, ${pick(POSES)}. ` +
+    `Outfit: ${pick(FIGURINOS)}, all plain and unbranded. ` +
+    `Standing just behind one shoulder, smaller and clearly separate from the main person, is a 3D cartoon buddy: ${pick(MASCOTES)}. The buddy keeps its own face and outfit; the main person does not copy them. ` +
+    `Background, softly out of focus: ${pick(CENARIOS)}. ` +
+    'Cinematic three-point lighting with a warm key light and colorful rim light, global illumination, soft shadows, vibrant colors, joyful party mood. ' +
+    'The scene fills the whole image to every edge, with only clothing and minor details in the bottom fifth. No text or logos anywhere.'
   );
 }
 
