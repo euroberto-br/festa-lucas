@@ -5,7 +5,7 @@
  *   - SUPABASE_SERVICE_ROLE_KEY
  */
 
-const JOGOS_VALIDOS = { runner: 2000, sonic: 2000, flappy: 2000, ritmo: 2000, pacman: 2000 };
+const JOGOS_VALIDOS = { runner: 2000, sonic: 2000, flappy: 2000, ritmo: 2000, pacman: 2000, quiz: 2000 };
 
 function limpa(v, max) {
   return String(v || '').trim().slice(0, max);
@@ -36,9 +36,12 @@ module.exports = async function handler(req, res) {
       }
 
       const nome = limpa(body.nome, 40);
-      const jogo = limpa(body.jogo, 20);
+      const jogoPedido = limpa(body.jogo, 20);
       const pontos = Math.round(Number(body.pontos));
-      const detalhe = limpa(body.detalhe || '30s', 20);
+      // o banco não aceita jogo='quiz': grava como runner marcado em detalhe, e o GET separa
+      const ehQuiz = jogoPedido === 'quiz';
+      const jogo = ehQuiz ? 'runner' : jogoPedido;
+      const detalhe = ehQuiz ? 'quiz' : limpa(body.detalhe || '30s', 20);
       const aparelho = limpa(body.aparelho, 32);
 
       if (!nome) return res.status(400).json({ ok: false, erro: 'sem-nome' });
@@ -100,7 +103,7 @@ module.exports = async function handler(req, res) {
   if (req.method === 'GET') {
     try {
       const resp = await fetch(
-        `${base}/rest/v1/ranking_melhores?select=nome,nome_normalizado,jogo,pontos,detalhe&limit=500`,
+        `${base}/rest/v1/ranking_placares?select=nome,nome_normalizado,jogo,pontos,detalhe&order=pontos.desc&limit=1000`,
         { headers }
       );
       if (!resp.ok) {
@@ -108,8 +111,9 @@ module.exports = async function handler(req, res) {
       }
       const rows = await resp.json();
 
-      const porJogo = { runner: [], sonic: [], flappy: [], ritmo: [], pacman: [] };
+      const porJogo = { runner: [], sonic: [], flappy: [], ritmo: [], pacman: [], quiz: [] };
       const porPessoa = {};
+      const vistos = new Set();
 
       rows.forEach(function (r) {
         let j = r.jogo;
@@ -119,12 +123,18 @@ module.exports = async function handler(req, res) {
         if (j === 'runner' && det.startsWith('pacman')) {
           j = 'pacman';
           det = det.replace(/^pacman:?/, '') || '30s';
+        } else if (j === 'runner' && det === 'quiz') {
+          j = 'quiz';
+          det = '';
         }
 
         if (!Object.prototype.hasOwnProperty.call(porJogo, j)) return;
+        const k = r.nome_normalizado || String(r.nome || '').toLowerCase();
+        // vem do maior para o menor: só o melhor placar de cada pessoa em cada jogo conta
+        if (vistos.has(`${j}|${k}`)) return;
+        vistos.add(`${j}|${k}`);
         porJogo[j].push({ nome: r.nome, pontos: r.pontos, detalhe: det });
 
-        const k = r.nome_normalizado || String(r.nome || '').toLowerCase();
         if (!porPessoa[k]) porPessoa[k] = { nome: r.nome, total: 0, jogos: 0 };
         porPessoa[k].total += Number(r.pontos) || 0;
         porPessoa[k].jogos += 1;

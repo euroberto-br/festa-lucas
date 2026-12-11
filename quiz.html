@@ -235,7 +235,7 @@ body{min-height:100svh;padding-bottom:4rem}
     fetch('/api/ranking', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nome: nome, jogo: 'runner', pontos: pontos })
+      body: JSON.stringify({ nome: nome, jogo: 'quiz', pontos: pontos })
     }).then(function (r) { return r.json(); }).then(function (d) {
       if (d && d.ok) {
         btnSalvar.textContent = 'Salvo no Ranking! ✅';

@@ -247,7 +247,19 @@ input[aria-invalid="true"]{border-color:var(--vermelho) !important;outline:3px s
     try { localStorage.setItem('festa-lucas-nome', campoNome.value.trim()); } catch (e) {}
   });
 
+  // shortcut: limite só neste navegador (aba anônima burla); se abusarem, limitar em /api/mussa
+  var LIMITE_IA = 2;
+  var CHAVE_USOS = 'festa-lucas-ia-usos-' + new Date().toLocaleDateString('sv');
+  function usosIA() {
+    try { return Number(localStorage.getItem(CHAVE_USOS)) || 0; } catch (e) { return 0; }
+  }
+
   function exigeNome(e) {
+    if (usosIA() >= LIMITE_IA) {
+      if (e) e.preventDefault();
+      mostraToast('🎨 Este celular já fez ' + LIMITE_IA + ' desenhos hoje. Agora é a vez da tropa!', 4200);
+      return false;
+    }
     if (campoNome.value.trim()) { campoNome.removeAttribute('aria-invalid'); return true; }
     if (e) e.preventDefault();
     campoNome.setAttribute('aria-invalid', 'true');
@@ -475,6 +487,7 @@ input[aria-invalid="true"]{border-color:var(--vermelho) !important;outline:3px s
       })
       .then(function (blobFinal) {
         blobFinalAtual = blobFinal;
+        try { localStorage.setItem(CHAVE_USOS, String(usosIA() + 1)); } catch (e1) {}
         try { localStorage.setItem('festa-lucas-carimbo-ia', '1'); } catch (e2) {}
         var url = URL.createObjectURL(blobFinal);
         imgResultado.src = url;

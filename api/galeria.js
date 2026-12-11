@@ -27,7 +27,8 @@ const OCULTAS = new Set([
 ]);
 
 function visivel(it) {
-  return it && !OCULTAS.has(it.public_id);
+  // qualquer um escolhe o public_id no envio: aspas ou < nele virariam código na página
+  return it && !OCULTAS.has(it.public_id) && !/["'<>\s]/.test(it.public_id);
 }
 
 module.exports = async function handler(req, res) {

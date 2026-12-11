@@ -147,7 +147,8 @@ body{
     { chave: 'sonic', tipo: 'rank', titulo: '💨 Lucas Dash' },
     { chave: 'flappy', tipo: 'rank', titulo: '🚀 Voo do Mic' },
     { chave: 'ritmo', tipo: 'rank', titulo: '🎸 Batalha Hero' },
-    { chave: 'pacman', tipo: 'rank', titulo: '🟡 Lucas-Man' }
+    { chave: 'pacman', tipo: 'rank', titulo: '🟡 Lucas-Man' },
+    { chave: 'quiz', tipo: 'rank', titulo: '🧠 Quiz do Lucas' }
   ];
   var dados = { geral: [], porJogo: { runner: [], sonic: [], flappy: [], ritmo: [], pacman: [] } };
   var fotosLista = [];
@@ -175,6 +176,10 @@ body{
     });
   }
 
+  function esc(t) {
+    return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
+  }
+
   function renderGaleria(itens, vazioMsg) {
     lista.hidden = true;
     lista.innerHTML = '';
@@ -187,9 +192,9 @@ body{
     gradeTelao.innerHTML = itens.slice(0, 8).map(function (f) {
       var ver = f.version ? 'v' + f.version + '/' : '';
       var ext = f.format || 'jpg';
-      var src = f.secure_url || f.url || (CLOUD_BASE + ver + f.public_id + '.' + ext);
+      var src = esc(f.secure_url || f.url || (CLOUD_BASE + ver + f.public_id + '.' + ext));
       var cap = (f.context && f.context.custom && f.context.custom.caption) || f.autor || 'Tropa do Lucas';
-      var autor = String(cap).replace(/</g, '&lt;');
+      var autor = esc(cap);
       return '<div class="telao-foto"><img src="' + src + '" alt="' + autor + '"><span>' + autor + '</span></div>';
     }).join('');
   }
