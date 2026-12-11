@@ -6,7 +6,8 @@
  *   - GET  /api/mussa?job=ID -> Consulta posição na fila ('fila'|'gerando') ou entrega a imagem ('pronto')
  *   - GET  /api/mussa        -> Healthcheck dos provedores + tamanho atual da fila
  *
- * Fallback automático: se COMFYUI_URL estiver offline e HF_TOKEN estiver configurado, usa Hugging Face.
+ * Principal: Cloudflare Workers AI (CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN), resposta direta sem fila.
+ * Fallback automático, nesta ordem: ComfyUI (COMFYUI_URL) e Hugging Face (HF_TOKEN).
  */
 
 const MAX_FILA = 25;
@@ -30,10 +31,10 @@ const POSES = [
 
 const FIGURINOS = [
   'wearing a red baseball cap backwards over a white headband, stylish sunglasses resting on the cap, and a red streetwear hoodie',
-  'wearing a black-and-gold baseball cap backwards over a red bandana, cool tinted sunglasses, and a red-and-black bomber jacket',
+  'wearing a black-and-gold baseball cap backwards over a red bandana, cool tinted sunglasses resting on the cap, and a red-and-black bomber jacket',
   'wearing a red backwards cap over a white bandana, neon-rimmed sunglasses on the cap, and an oversized graphic streetwear jersey with golden headphones',
-  'wearing a red-and-gold backwards cap over a white headband, stylish dark shades, and a red-and-white varsity jacket',
-  'wearing a bright red backwards cap over a patterned white bandana, cool cartoon sunglasses, and a vibrant yellow-and-red street hoodie'
+  'wearing a red-and-gold backwards cap over a white headband, stylish dark shades resting on the cap, and a red-and-white varsity jacket',
+  'wearing a bright red backwards cap over a patterned white bandana, cool cartoon sunglasses resting on the cap, and a vibrant yellow-and-red street hoodie'
 ];
 
 const CENARIOS = [
@@ -52,11 +53,12 @@ function pick(arr) {
 function montarPrompt() {
   return (
     `Transform the person from the reference photo into a ${pick(ESTILOS)}. ` +
-    'Keep the person clearly recognizable: preserve their exact face features, eyes, skin tone, hair color and joyful smile. ' +
+    'Keep the person clearly recognizable: preserve their exact age, gender, face shape, face features, eyes, skin tone, hairstyle, hair color and joyful smile. A woman must stay a woman, a man a man, a girl a girl, a boy a boy, and adults must look like adults. ' +
+    'Both eyes must be fully visible, with no glasses covering them unless the person wears prescription glasses in the photo. ' +
     `Show them ${pick(POSES)}, ${pick(FIGURINOS)}. ` +
     `Background setting: ${pick(CENARIOS)}. ` +
     'Kid-friendly, joyful, high quality framing (head and upper body nicely centered). ' +
-    'Keep the bottom 20% of the image clean and uncluttered for a caption badge. ' +
+    'The scene must fill the whole image to every edge, with no blank band or bar; keep only minor details in the bottom fifth. ' +
     'Absolutely NO text, NO letters, NO numbers, NO words, NO logos and NO watermarks anywhere in the image.'
   );
 }
@@ -225,6 +227,38 @@ async function consultarJobComfyUI(jobId, aparelho) {
   return { ok: true, status: 'gerando', posicao: 0, totalFila: Math.max(1, totalFila) };
 }
 
+/* ---------- PRINCIPAL: CLOUDFLARE WORKERS AI (FLUX.2 klein 4B) ---------- */
+async function gerarCloudflare(buffer, mime, prompt) {
+  const fd = new FormData();
+  fd.append('prompt', prompt);
+  fd.append('width', '1024');
+  fd.append('height', '1024');
+  fd.append('input_image_0', new Blob([buffer], { type: mime }), 'selfie');
+
+  const r = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-2-klein-4b`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` },
+      body: fd,
+      signal: AbortSignal.timeout(18000)
+    }
+  );
+  const j = await r.json().catch(function () { return {}; });
+  const imagem = j.result && j.result.image;
+  if (!r.ok || !imagem) {
+    const codigo = j.errors && j.errors[0] && j.errors[0].code;
+    console.error('cloudflare', r.status, codigo);
+    // 4006 = cota diária gratuita esgotada (renova às 21h de Brasília)
+    const cota = r.status === 429 || codigo === 4006;
+    const bloqueada = codigo === 3030;
+    const err = new Error(cota ? 'cota-ia' : bloqueada ? 'bloqueada' : 'cloudflare-' + r.status);
+    err.code = cota ? 429 : bloqueada ? 422 : 502;
+    throw err;
+  }
+  return { ok: true, status: 'pronto', imagem, mime: 'image/jpeg', provedor: 'cloudflare' };
+}
+
 /* ---------- FALLBACK: HUGGING FACE (FLUX.1-Kontext-dev) ---------- */
 async function gerarHuggingFace(imagemB64, mime, prompt) {
   const token = process.env.HF_TOKEN;
@@ -281,6 +315,7 @@ async function gerarHuggingFace(imagemB64, mime, prompt) {
 }
 
 module.exports = async function handler(req, res) {
+  const temCF = Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN);
   const temComfy = Boolean(process.env.COMFYUI_URL);
   const temHF = Boolean(process.env.HF_TOKEN);
 
@@ -306,7 +341,7 @@ module.exports = async function handler(req, res) {
       servico: 'vire-do-mussaverso-lucas',
       filaAssincrona: temComfy,
       maxFila: MAX_FILA,
-      provedores: { comfyui: temComfy, huggingface: temHF },
+      provedores: { cloudflare: temCF, comfyui: temComfy, huggingface: temHF },
       supabaseConfigurado: Boolean(process.env.SUPABASE_URL && (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY))
     });
   }
@@ -315,7 +350,7 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ ok: false, erro: 'metodo-nao-permitido' });
   }
 
-  if (!temComfy && !temHF) {
+  if (!temCF && !temComfy && !temHF) {
     return res.status(503).json({ ok: false, erro: 'sem-chave' });
   }
 
@@ -332,6 +367,27 @@ module.exports = async function handler(req, res) {
     const buffer = Buffer.from(imagem, 'base64');
     const prompt = montarPrompt();
 
+    let erroCF = null;
+    if (temCF) {
+      try {
+        // O filtro do Cloudflare recusa desenhos inocentes às vezes; outro prompt sorteado costuma passar
+        let cfRes;
+        for (let i = 1; !cfRes; i++) {
+          try {
+            cfRes = await gerarCloudflare(buffer, mime, montarPrompt());
+          } catch (e) {
+            if (e.message !== 'bloqueada' || i === 3) throw e;
+          }
+        }
+        await logUso('ok:cloudflare', aparelho);
+        return res.status(200).json(cfRes);
+      } catch (e) {
+        erroCF = e;
+        await logUso('erro:cloudflare', aparelho);
+        if (!temComfy && !temHF) throw e;
+      }
+    }
+
     if (temComfy) {
       try {
         const enq = await enfileirarComfyUI(buffer, mime, prompt);
@@ -343,6 +399,7 @@ module.exports = async function handler(req, res) {
         }
         if (!temHF) {
           await logUso('erro:comfyui', aparelho);
+          if (erroCF) throw erroCF;
           return res.status(502).json({ ok: false, erro: 'ia' });
         }
       }
@@ -356,8 +413,8 @@ module.exports = async function handler(req, res) {
 
     return res.status(502).json({ ok: false, erro: 'ia' });
   } catch (err) {
-    const code = (err && err.code) || 500;
-    const msg = (err && err.message === 'cota-ia') ? 'cota-ia' : 'ia';
+    const code = (err && Number.isInteger(err.code) && err.code >= 400 && err.code < 600) ? err.code : 500;
+    const msg = (err && (err.message === 'cota-ia' || err.message === 'bloqueada')) ? err.message : 'ia';
     return res.status(code).json({ ok: false, erro: msg });
   }
 };

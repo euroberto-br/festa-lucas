@@ -275,7 +275,7 @@ input[aria-invalid="true"]{border-color:var(--vermelho) !important;outline:3px s
     return new Promise(function (resolve, reject) {
       function processarFonte(src, wOrig, hOrig, cleanup) {
         try {
-          var max = 1024;
+          var max = 511; // o Cloudflare exige foto de entrada menor que 512x512
           var w = wOrig, h = hOrig;
           if (!w || !h) { if (cleanup) cleanup(); return reject(new Error('imagem')); }
           if (w > max || h > max) {
@@ -287,7 +287,7 @@ input[aria-invalid="true"]{border-color:var(--vermelho) !important;outline:3px s
           c.width = w; c.height = h;
           c.getContext('2d').drawImage(src, 0, 0, w, h);
           if (cleanup) cleanup();
-          var dataUrl = c.toDataURL('image/jpeg', 0.85);
+          var dataUrl = c.toDataURL('image/jpeg', 0.92);
           c.width = 0; c.height = 0; // libera memória no iOS Safari
           resolve(dataUrl.split(',')[1]);
         } catch (e) {
@@ -498,7 +498,9 @@ input[aria-invalid="true"]{border-color:var(--vermelho) !important;outline:3px s
         var code = err && err.message;
         var m = code === 'fila-cheia'
           ? '🎟️ A fila está cheia agora! Tente novamente em 1 minutinho.'
-          : (code === 'bloqueada'
+          : (code === 'cota-ia'
+            ? '🎨 O estúdio já desenhou tudo o que podia hoje! Ele reabre às 21h.'
+            : code === 'bloqueada'
             ? 'A IA não conseguiu processar essa foto. Tente outra selfie bem iluminada!'
             : 'Ops! Não deu para gerar agora. Tente novamente em instantes.');
         mostraToast(m, 4200);
